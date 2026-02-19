@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        @page { size: a4 landscape; margin: 1cm; }
+        body { font-family: 'Helvetica', sans-serif; font-size: 9px; color: #1e293b; }
+        .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #2563eb; padding-bottom: 10px; }
+        
+        /* CSS UNTUK STATISTIK RAPI KE BAWAH */
+        .stat-container { 
+            width: 100%; 
+            margin-bottom: 20px; 
+            padding: 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            background-color: #f8fafc;
+        }
+        .stat-row {
+            margin-bottom: 5px;
+        }
+        .label-stat {
+            font-weight: bold;
+            color: #64748b;
+            display: inline-block;
+            width: 120px; /* Menyamakan posisi titik dua */
+        }
+        .value-stat {
+            font-weight: bold;
+        }
+        .value-blue { color: #2563eb; }
+        .value-green { color: #10b981; }
+
+        .chart-container { text-align: center; margin-bottom: 20px; }
+        .chart-img { width: 380px; height: auto; border: 1px solid #eee; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background-color: #2563eb; color: white; padding: 8px; text-transform: uppercase; font-size: 8px; }
+        td { border-bottom: 1px solid #e2e8f0; padding: 7px; text-align: center; }
+        .text-danger { color: #ef4444; font-weight: bold; }
+        .text-success { color: #10b981; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2 style="margin:0; color:#2563eb;">LAPORAN TRANSAKSI ALYNEX GADAI UTAMA</h2>
+        <p style="margin:5px 0;">Periode: Bulan {{ awal }} s/d {{ akhir }} Tahun {{ tahun }}</p>
+    </div>
+
+    <div class="stat-container">
+        <div class="stat-row">
+            <span class="label-stat">Total Modal Aktif</span>
+            <span class="value-stat value-blue">: Rp{{ "{:,.0f}".format(total_p) }}</span>
+        </div>
+        <div class="stat-row">
+            <span class="label-stat">Total Keuntungan</span>
+            <span class="value-stat value-green">: Rp{{ "{:,.0f}".format(total_k) }}</span>
+        </div>
+    </div>
+
+    <div class="chart-container">
+        <div style="display:inline-block; width:45%;">
+            <p><strong>TREN KEUNTUNGAN</strong></p>
+            <img src="{{ chart_untung_url }}" class="chart-img">
+        </div>
+        <div style="display:inline-block; width:45%; margin-left:2%;">
+            <p><strong>DATA NASABAH</strong></p>
+            <img src="{{ chart_nasabah_url }}" class="chart-img">
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>No</th><th>Pinjam</th><th>Tempo</th><th>Nasabah</th><th>Jaminan</th><th>Pinjaman</th><th>Bunga</th><th>Denda</th><th>Telat</th><th>Pelunasan</th><th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for n in data %}
+            {% set hari_telat = (today - n.get_tanggal_jatuh_tempo()).days %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ n.tanggal_pinjaman.strftime('%d/%m/%y') }}</td>
+                <td>{{ n.get_tanggal_jatuh_tempo().strftime('%d/%m/%y') }}</td>
+                <td><strong>{{ n.nama }}</strong></td>
+                <td>{{ n.barang_jaminan }}</td>
+                <td>Rp{{ "{:,.0f}".format(n.jumlah_pinjaman) }}</td>
+                <td>{{ n.bunga_persen|int }}%</td>
+                <td>{{ n.denda_persen_per_hari|int }}%</td>
+                <td class="{{ 'text-danger' if hari_telat > 0 and n.status != 'Lunas' }}">{{ hari_telat if hari_telat > 0 and n.status != 'Lunas' else 0 }} Hr</td>
+                <td class="text-success">Rp{{ "{:,.0f}".format(n.get_total_pelunasan()) }}</td>
+                <td>{{ n.status.upper() }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>
